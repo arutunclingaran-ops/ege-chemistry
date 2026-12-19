@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Интерактивный справочник по химии для подготовки к ЕГЭ: таблица Менделеева, растворимость, электролиты и качественные реакции.">
+  <title>Химия ЕГЭ — интерактивный справочник</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --surface: #111a2d;
+      --surface-raised: #17233a;
+      --line: rgba(179, 203, 255, .12);
+      --text: #edf3ff;
+      --muted: #9cabc5;
+      --accent: #6ee7d2;
+      --blue: #82b4ff;
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 82% -10%, rgba(52, 116, 189, .25), transparent 42rem),
+        radial-gradient(ellipse at -10% 35%, rgba(31, 159, 143, .12), transparent 36rem),
+        var(--bg);
+      color: var(--text);
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+    header { padding: 28px 0 18px; }
+    .topline { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .brand { display:flex; align-items:center; gap:11px; font-size:14px; font-weight:750; letter-spacing:.02em; }
+    .brand-mark {
+      display:grid; place-items:center; width:38px; height:38px; border:1px solid rgba(110,231,210,.35);
+      border-radius:12px; color:var(--accent); background:rgba(110,231,210,.08); font-weight:800;
+    }
+    .tag { color:var(--muted); font-size:12px; border:1px solid var(--line); padding:7px 11px; border-radius:999px; }
+    .hero { display:grid; grid-template-columns:1fr auto; align-items:end; gap:24px; padding:48px 0 27px; }
+    .eyebrow { color:var(--accent); text-transform:uppercase; font-weight:800; letter-spacing:.16em; font-size:11px; }
+    h1 { font-size:clamp(34px, 5vw, 58px); letter-spacing:-.045em; line-height:1.04; margin:13px 0 14px; }
+    .hero p { color:var(--muted); max-width:620px; line-height:1.65; margin:0; font-size:15px; }
+    .hero-badge { border:1px solid var(--line); padding:15px 18px; border-radius:16px; background:rgba(17,26,45,.75); }
+    .hero-badge strong { display:block; font-size:23px; color:var(--accent); }
+    .hero-badge span { color:var(--muted); font-size:12px; }
+    .toolbar { position:sticky; top:0; z-index:5; padding:10px 0; backdrop-filter:blur(16px); background:rgba(11,16,32,.82); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .nav { display:flex; align-items:center; gap:8px; overflow-x:auto; scrollbar-width:thin; }
+    .nav button {
+      flex:0 0 auto; border:1px solid transparent; background:transparent; color:var(--muted); border-radius:11px;
+      padding:10px 13px; font-size:13px; font-weight:650; cursor:pointer; transition:.2s ease;
+    }
+    .nav button:hover { color:var(--text); background:rgba(255,255,255,.05); }
+    .nav button[aria-selected="true"] { color:var(--accent); border-color:rgba(110,231,210,.23); background:rgba(110,231,210,.09); }
+    main { padding:24px 0 70px; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:18px; margin:0 0 18px; }
+    h2 { font-size:23px; letter-spacing:-.025em; margin:0 0 6px; }
+    .section-head p, .hint { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
+    .search { width:min(270px,100%); background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:11px 13px; color:var(--text); outline:none; }
+    .search:focus { border-color:rgba(110,231,210,.6); box-shadow:0 0 0 3px rgba(110,231,210,.1); }
+    .ptable-wrap { overflow:auto; padding:4px 2px 14px; }
+    .ptable { display:grid; grid-template-columns:repeat(18,minmax(52px,1fr)); gap:5px; min-width:1050px; }
+    .element {
+      min-height:76px; position:relative; border:1px solid var(--line); border-radius:11px; padding:7px;
+      background:linear-gradient(145deg, rgba(28,48,75,.93), rgba(17,26,45,.92)); cursor:pointer; text-align:left;
+      transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .element:hover { transform:translateY(-3px); border-color:rgba(110,231,210,.6); box-shadow:0 9px 24px rgba(0,0,0,.25); z-index:2; }
+    .element .num { color:var(--muted); font-size:10px; }
+    .element .symbol { display:block; font-size:21px; line-height:1.1; font-weight:800; margin:3px 0; }
+    .element .ename { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:9px; color:#c1cde0; }
+    .element.nonmetal { background:linear-gradient(145deg,rgba(17,96,98,.62),rgba(17,26,45,.94)); }
+    .element.noble { background:linear-gradient(145deg,rgba(71,65,136,.62),rgba(17,26,45,.94)); }
+    .element.metalloid { background:linear-gradient(145deg,rgba(121,85,40,.55),rgba(17,26,45,.94)); }
+    .element.placeholder { grid-column:span 1; visibility:hidden; pointer-events:none; }
+    .lanth, .act { grid-row:8; }
+    .act { grid-row:9; }
+    .below-label { grid-column:1 / 4; color:var(--muted); font-size:11px; align-self:center; padding-left:3px; }
+    .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .card { background:linear-gradient(145deg,rgba(22,34,57,.95),rgba(15,23,40,.95)); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
+    .card h3 { margin:0 0 10px; font-size:16px; }
+    .card p, .card li { color:#b5c2d8; font-size:13px; line-height:1.65; }
+    .card p { margin:0; }
+    .card ul { padding-left:18px; margin:8px 0 0; }
+    .formula { display:inline-block; margin-top:12px; color:var(--accent); background:rgba(110,231,210,.08); border:1px solid rgba(110,231,210,.15); border-radius:8px; padding:7px 9px; font:12px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .table-scroll { overflow:auto; border:1px solid var(--line); border-radius:14px; }
+    table { border-collapse:collapse; width:100%; min-width:740px; background:rgba(17,26,45,.78); font-size:12px; }
+    th,td { text-align:center; border:1px solid var(--line); padding:10px 9px; }
+    th { color:var(--accent); background:rgba(255,255,255,.035); }
+    td:first-child { color:#d5e0f2; font-weight:700; text-align:left; }
+    .sol-r { color:#6ee7b7; background:rgba(16,185,129,.1); }
+    .sol-m { color:#93c5fd; background:rgba(59,130,246,.11); }
+    .sol-n { color:#fca5a5; background:rgba(239,68,68,.1); }
+    .sol-d { color:#aab5c8; background:rgba(148,163,184,.08); }
+    .tile-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+    .tile { display:flex; align-items:flex-start; gap:13px; background:var(--surface); border:1px solid var(--line); border-radius:15px; padding:15px; }
+    .swatch { flex:0 0 30px; width:30px; height:30px; border-radius:10px; border:1px solid rgba(255,255,255,.2); }
+    .tile strong { display:block; color:var(--accent); margin-bottom:4px; }
+    .tile span { color:var(--muted); font-size:12px; line-height:1.5; }
+    .panel { display:none; animation:appear .28s ease both; }
+    .panel.active { display:block; }
+    @keyframes appear { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+    dialog { width:min(430px,calc(100% - 28px)); border:1px solid rgba(110,231,210,.35); border-radius:20px; padding:24px; color:var(--text); background:#111a2d; box-shadow:0 30px 90px rgba(0,0,0,.65); }
+    dialog::backdrop { background:rgba(2,6,16,.72); backdrop-filter:blur(5px); }
+    dialog h2 { color:var(--accent); }
+    .close { border:1px solid var(--line); border-radius:10px; padding:9px 13px; margin-top:16px; background:var(--surface-raised); cursor:pointer; }
+    footer { border-top:1px solid var(--line); color:var(--muted); padding:22px 0 30px; font-size:12px; }
+    .empty { color:var(--muted); text-align:center; padding:24px; }
+    @media (max-width:760px) {
+      .shell { width:min(100% - 26px,1240px); }
+      header { padding-top:18px; }
+      .hero { grid-template-columns:1fr; padding:34px 0 22px; }
+      .hero-badge { justify-self:start; }
+      .section-head { align-items:stretch; flex-direction:column; }
+      .search { width:100%; }
+      .cards { grid-template-columns:1fr; }
+      .tag { display:none; }
+    }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="shell">
+    <div class="topline">
+      <div class="brand"><span class="brand-mark">Х₂</span><span>ХИМИЯ / ЕГЭ</span></div>
+      <span class="tag">Краткий интерактивный справочник</span>
+    </div>
+    <div class="hero">
+      <div><div class="eyebrow">Подготовка без лишнего</div><h1>Химия, которая<br>складывается в систему.</h1><p>Таблица Менделеева, растворимость, электролиты и качественные реакции — основные опорные темы ЕГЭ в одном удобном справочнике.</p></div>
+      <div class="hero-badge"><strong>118</strong><span>элементов в таблице</span></div>
+    </div>
+  </header>
+  <div class="toolbar"><nav class="nav shell" aria-label="Разделы справочника" role="tablist">
+    <button role="tab" aria-selected="true" data-panel="periodic">Таблица элементов</button>
+    <button role="tab" aria-selected="false" data-panel="electronegativity">Электроотрицательность</button>
+    <button role="tab" aria-selected="false" data-panel="solubility">Растворимость</button>
+    <button role="tab" aria-selected="false" data-panel="electrolytes">Электролиты</button>
+    <button role="tab" aria-selected="false" data-panel="precipitates">Осадки</button>
+    <button role="tab" aria-selected="false" data-panel="gases">Газы</button>
+    <button role="tab" aria-selected="false" data-panel="reactions">Свойства веществ</button>
+  </nav></div>
+  <main class="shell">
+    <section class="panel active" id="periodic" role="tabpanel">
+      <div class="section-head"><div><h2>Периодическая система</h2><p>Выберите элемент, чтобы посмотреть основные сведения.</p></div><input id="search" class="search" type="search" placeholder="Найти элемент…" aria-label="Найти элемент"></div>
+      <div class="ptable-wrap"><div class="ptable" id="ptable" aria-label="Интерактивная таблица элементов"></div></div>
+      <p class="hint">Прокрутите таблицу по горизонтали на небольшом экране. Цветом выделены неметаллы, благородные газы и металлоиды.</p>
+    </section>
+    <section class="panel" id="electronegativity" role="tabpanel">
+      <div class="section-head"><div><h2>Электроотрицательность</h2><p>Ряд отсортирован от сильных окислителей к более слабым.</p></div></div>
+      <div class="tile-grid" id="eo-list"></div>
+    </section>
+    <section class="panel" id="solubility" role="tabpanel">
+      <div class="section-head"><div><h2>Растворимость в воде</h2><p>Шпаргалка для записи ионных уравнений.</p></div></div>
+      <div class="table-scroll"><table><thead><tr><th>Анион / катион</th><th>Na⁺, K⁺, NH₄⁺</th><th>Ba²⁺</th><th>Ca²⁺</th><th>Ag⁺</th><th>Pb²⁺</th><th>Cu²⁺</th></tr></thead><tbody>
+        <tr><td>OH⁻</td><td class="sol-r">Р</td><td class="sol-r">Р</td><td class="sol-m">М</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td></tr>
+        <tr><td>Cl⁻</td><td class="sol-r">Р</td><td class="sol-r">Р</td><td class="sol-r">Р</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-r">Р</td></tr>
+        <tr><td>SO₄²⁻</td><td class="sol-r">Р</td><td class="sol-n">Н</td><td class="sol-m">М</td><td class="sol-r">Р</td><td class="sol-n">Н</td><td class="sol-r">Р</td></tr>
+        <tr><td>NO₃⁻</td><td class="sol-r">Р</td><td class="sol-r">Р</td><td class="sol-r">Р</td><td class="sol-r">Р</td><td class="sol-r">Р</td><td class="sol-r">Р</td></tr>
+        <tr><td>CO₃²⁻</td><td class="sol-r">Р</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td></tr>
+        <tr><td>S²⁻</td><td class="sol-r">Р</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td></tr>
+        <tr><td>PO₄³⁻</td><td class="sol-r">Р</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td><td class="sol-n">Н</td></tr>
+      </tbody></table></div><p class="hint" style="margin-top:12px">Р — растворимо · М — малорастворимо · Н — нерастворимо. Учитывайте исключения и условия протекания реакции.</p>
+    </section>
+    <section class="panel" id="electrolytes" role="tabpanel">
+      <div class="section-head"><div><h2>Электролиты</h2><p>Что расписывать на ионы в уравнениях реакций.</p></div></div>
+      <div class="cards">
+        <article class="card"><h3>Сильные</h3><p>В водном растворе практически полностью распадаются на ионы.</p><ul><li>Сильные кислоты: HCl, HBr, HI, HNO₃, H₂SO₄</li><li>Растворимые основания (щёлочи)</li><li>Растворимые соли</li></ul></article>
+        <article class="card"><h3>Средней силы</h3><p>В школьных заданиях обычно оставляют в молекулярной форме.</p><ul><li>H₃PO₄</li><li>H₂SO₃</li><li>HNO₂</li></ul></article>
+        <article class="card"><h3>Слабые</h3><p>В ионных уравнениях записываются молекулами.</p><ul><li>HF, H₂S, H₂CO₃, H₂SiO₃</li><li>Органические кислоты и фенол</li><li>Вода, NH₃·H₂O, нерастворимые основания</li></ul></article>
+      </div>
+    </section>
+    <section class="panel" id="precipitates" role="tabpanel">
+      <div class="section-head"><div><h2>Характерные осадки</h2><p>Цвет помогает распознать продукт реакции.</p></div></div>
+      <div class="tile-grid" id="ppt-list"></div>
+    </section>
+    <section class="panel" id="gases" role="tabpanel">
+      <div class="section-head"><div><h2>Газы и качественные реакции</h2><p>Цвет, запах и признаки обнаружения.</p></div></div>
+      <div class="tile-grid" id="gas-list"></div>
+    </section>
+    <section class="panel" id="reactions" role="tabpanel">
+      <div class="section-head"><div><h2>Свойства классов веществ</h2><p>Ключевые направления реакций для заданий ЕГЭ.</p></div></div>
+      <div class="cards">
+        <article class="card"><h3>Кислоты</h3><p>Реагируют с металлами до водорода, основными и амфотерными оксидами, основаниями и некоторыми солями.</p><span class="formula">Zn + 2HCl → ZnCl₂ + H₂↑</span></article>
+        <article class="card"><h3>Щёлочи</h3><p>Взаимодействуют с кислотами, кислотными и амфотерными оксидами, амфотерными гидроксидами и солями, если образуется осадок или газ.</p><span class="formula">2NaOH + CO₂ → Na₂CO₃ + H₂O</span></article>
+        <article class="card"><h3>Соли</h3><p>Реагируют с более активными металлами, кислотами, щёлочами и другими солями при образовании осадка, газа или слабого электролита.</p><span class="formula">BaCl₂ + Na₂SO₄ → BaSO₄↓ + 2NaCl</span></article>
+        <article class="card"><h3>Амфотерные соединения</h3><p>Проявляют свойства и кислот, и оснований: реагируют как с кислотами, так и со щёлочами.</p><span class="formula">Al(OH)₃ + NaOH → Na[Al(OH)₄]</span></article>
+        <article class="card"><h3>Галогены</h3><p>Активность убывает в ряду F₂ &gt; Cl₂ &gt; Br₂ &gt; I₂. Более активный галоген вытесняет менее активный из соли.</p><span class="formula">Cl₂ + 2KBr → 2KCl + Br₂</span></article>
+        <article class="card"><h3>Гидриды металлов</h3><p>В гидридах водород имеет степень окисления −1. С водой и кислотами выделяется водород.</p><span class="formula">NaH + H₂O → NaOH + H₂↑</span></article>
+      </div>
+    </section>
+  </main>
+  <footer><div class="shell">Справочник для повторения химии · Сверяйте исключения и условия реакций с материалами курса.</div></footer>
+  <dialog id="element-dialog"><h2 id="modal-title"></h2><p id="modal-info" class="hint"></p><button class="close" id="modal-close">Закрыть</button></dialog>
+  <script>
+    const raw = `1|H|Водород|1|1|1.008|2.20;2|He|Гелий|1|18|4.003|;3|Li|Литий|2|1|6.94|0.98;4|Be|Бериллий|2|2|9.01|1.57;5|B|Бор|2|13|10.81|2.04;6|C|Углерод|2|14|12.01|2.55;7|N|Азот|2|15|14.01|3.04;8|O|Кислород|2|16|16.00|3.44;9|F|Фтор|2|17|19.00|3.98;10|Ne|Неон|2|18|20.18|;11|Na|Натрий|3|1|22.99|0.93;12|Mg|Магний|3|2|24.31|1.31;13|Al|Алюминий|3|13|26.98|1.61;14|Si|Кремний|3|14|28.09|1.90;15|P|Фосфор|3|15|30.97|2.19;16|S|Сера|3|16|32.06|2.58;17|Cl|Хлор|3|17|35.45|3.16;18|Ar|Аргон|3|18|39.95|;19|K|Калий|4|1|39.10|0.82;20|Ca|Кальций|4|2|40.08|1.00;21|Sc|Скандий|4|3|44.96|1.36;22|Ti|Титан|4|4|47.87|1.54;23|V|Ванадий|4|5|50.94|1.63;24|Cr|Хром|4|6|52.00|1.66;25|Mn|Марганец|4|7|54.94|1.55;26|Fe|Железо|4|8|55.85|1.83;27|Co|Кобальт|4|9|58.93|1.88;28|Ni|Никель|4|10|58.69|1.91;29|Cu|Медь|4|11|63.55|1.90;30|Zn|Цинк|4|12|65.38|1.65;31|Ga|Галлий|4|13|69.72|1.81;32|Ge|Германий|4|14|72.63|2.01;33|As|Мышьяк|4|15|74.92|2.18;34|Se|Селен|4|16|78.97|2.55;35|Br|Бром|4|17|79.90|2.96;36|Kr|Криптон|4|18|83.80|;37|Rb|Рубидий|5|1|85.47|0.82;38|Sr|Стронций|5|2|87.62|0.95;39|Y|Иттрий|5|3|88.91|1.22;40|Zr|Цирконий|5|4|91.22|1.33;41|Nb|Ниобий|5|5|92.91|1.60;42|Mo|Молибден|5|6|95.95|2.16;43|Tc|Технеций|5|7|[98]|1.90;44|Ru|Рутений|5|8|101.1|2.20;45|Rh|Родий|5|9|102.9|2.28;46|Pd|Палладий|5|10|106.4|2.20;47|Ag|Серебро|5|11|107.9|1.93;48|Cd|Кадмий|5|12|112.4|1.69;49|In|Индий|5|13|114.8|1.78;50|Sn|Олово|5|14|118.7|1.96;51|Sb|Сурьма|5|15|121.8|2.05;52|Te|Теллур|5|16|127.6|2.10;53|I|Иод|5|17|126.9|2.66;54|Xe|Ксенон|5|18|131.3|;55|Cs|Цезий|6|1|132.9|0.79;56|Ba|Барий|6|2|137.3|0.89;57|La|Лантан|8|4|138.9|1.10;58|Ce|Церий|8|5|140.1|1.12;59|Pr|Празеодим|8|6|140.9|1.13;60|Nd|Неодим|8|7|144.2|1.14;61|Pm|Прометий|8|8|[145]|1.13;62|Sm|Самарий|8|9|150.4|1.17;63|Eu|Европий|8|10|152.0|1.20;64|Gd|Гадолиний|8|11|157.3|1.20;65|Tb|Тербий|8|12|158.9|1.10;66|Dy|Диспрозий|8|13|162.5|1.22;67|Ho|Гольмий|8|14|164.9|1.23;68|Er|Эрбий|8|15|167.3|1.24;69|Tm|Тулий|8|16|168.9|1.25;70|Yb|Иттербий|8|17|173.1|1.10;71|Lu|Лютеций|8|18|175.0|1.27;72|Hf|Гафний|6|4|178.5|1.30;73|Ta|Тантал|6|5|180.9|1.50;74|W|Вольфрам|6|6|183.8|2.36;75|Re|Рений|6|7|186.2|1.90;76|Os|Осмий|6|8|190.2|2.20;77|Ir|Иридий|6|9|192.2|2.20;78|Pt|Платина|6|10|195.1|2.28;79|Au|Золото|6|11|197.0|2.54;80|Hg|Ртуть|6|12|200.6|2.00;81|Tl|Таллий|6|13|204.4|1.62;82|Pb|Свинец|6|14|207.2|2.33;83|Bi|Висмут|6|15|209.0|2.02;84|Po|Полоний|6|16|[209]|2.00;85|At|Астат|6|17|[210]|2.20;86|Rn|Радон|6|18|[222]|;87|Fr|Франций|7|1|[223]|0.70;88|Ra|Радий|7|2|[226]|0.90;89|Ac|Актиний|9|4|[227]|1.10;90|Th|Торий|9|5|232.0|1.30;91|Pa|Протактиний|9|6|231.0|1.50;92|U|Уран|9|7|238.0|1.38;93|Np|Нептуний|9|8|[237]|1.36;94|Pu|Плутоний|9|9|[244]|1.28;95|Am|Америций|9|10|[243]|1.13;96|Cm|Кюрий|9|11|[247]|1.28;97|Bk|Берклий|9|12|[247]|1.30;98|Cf|Калифорний|9|13|[251]|1.30;99|Es|Эйнштейний|9|14|[252]|1.30;100|Fm|Фермий|9|15|[257]|1.30;101|Md|Менделевий|9|16|[258]|1.30;102|No|Нобелий|9|17|[259]|1.30;103|Lr|Лоуренсий|9|18|[266]|1.30;104|Rf|Резерфордий|7|4|[267]|;105|Db|Дубний|7|5|[268]|;106|Sg|Сиборгий|7|6|[269]|;107|Bh|Борий|7|7|[270]|;108|Hs|Хассий|7|8|[277]|;109|Mt|Мейтнерий|7|9|[278]|;110|Ds|Дармштадтий|7|10|[281]|;111|Rg|Рентгений|7|11|[282]|;112|Cn|Коперниций|7|12|[285]|;113|Nh|Нихоний|7|13|[286]|;114|Fl|Флеровий|7|14|[289]|;115|Mc|Московий|7|15|[290]|;116|Lv|Ливерморий|7|16|[293]|;117|Ts|Теннессин|7|17|[294]|;118|Og|Оганесон|7|18|[294]|`;
+    const elements = raw.split(";").map(row => {
+      const [n, symbol, name, period, group, mass, en] = row.split("|");
+      return { n:+n, symbol, name, period:+period, group:+group, mass, en:en || "нет данных" };
+    });
+    const ptable = document.querySelector("#ptable");
+    const dialog = document.querySelector("#element-dialog");
+    const noble = new Set(["He","Ne","Ar","Kr","Xe","Rn","Og"]);
+    const nonmetals = new Set(["H","C","N","O","F","P","S","Cl","Se","Br","I","At","Ts"]);
+    const metalloids = new Set(["B","Si","Ge","As","Sb","Te","Po"]);
+    function renderElements(query = "") {
+      ptable.replaceChildren();
+      const filtered = elements.filter(el => `${el.symbol} ${el.name} ${el.n}`.toLowerCase().includes(query.toLowerCase()));
+      filtered.forEach(el => {
+        const button = document.createElement("button");
+        button.className = "element";
+        if (el.period === 8) button.classList.add("lanth");
+        if (el.period === 9) button.classList.add("act");
+        if (noble.has(el.symbol)) button.classList.add("noble");
+        else if (nonmetals.has(el.symbol)) button.classList.add("nonmetal");
+        else if (metalloids.has(el.symbol)) button.classList.add("metalloid");
+        button.style.gridColumn = el.group;
+        if (el.period < 8) button.style.gridRow = el.period;
+        else button.style.gridRow = el.period;
+        button.setAttribute("aria-label", `${el.name}, ${el.symbol}`);
+        button.innerHTML = `<span class="num">${el.n}</span><span class="symbol">${el.symbol}</span><span class="ename">${el.name}</span>`;
+        button.addEventListener("click", () => {
+          document.querySelector("#modal-title").textContent = `${el.n}. ${el.name} (${el.symbol})`;
+          document.querySelector("#modal-info").textContent = `Период: ${el.period > 7 ? (el.period === 8 ? "6 (лантаноид)" : "7 (актиноид)") : el.period} · Группа: ${el.group} · Атомная масса: ${el.mass} · Электроотрицательность: ${el.en}`;
+          dialog.showModal();
+        });
+        ptable.append(button);
+      });
+      if (!filtered.length) ptable.innerHTML = '<div class="empty" style="grid-column:1/-1">Ничего не найдено</div>';
+    }
+    renderElements();
+    const eoList = document.querySelector("#eo-list");
+    elements.filter(el => el.en !== "нет данных").sort((a, b) => Number(b.en) - Number(a.en)).forEach((el, index) => {
+      const tile = document.createElement("article");
+      tile.className = "tile";
+      tile.innerHTML = `<span class="swatch" style="display:grid;place-items:center;color:var(--accent);font-size:11px;font-weight:800">${el.en}</span><div><strong>${index + 1}. ${el.symbol} · ${el.name}</strong><span>Электроотрицательность по Полингу</span></div>`;
+      eoList.append(tile);
+    });
+    document.querySelector("#search").addEventListener("input", event => renderElements(event.target.value.trim()));
+    document.querySelectorAll(".nav [role=tab]").forEach(tab => tab.addEventListener("click", () => {
+      document.querySelectorAll(".nav [role=tab]").forEach(item => item.setAttribute("aria-selected", String(item === tab)));
+      document.querySelectorAll(".panel").forEach(panel => panel.classList.toggle("active", panel.id === tab.dataset.panel));
+    }));
+    document.querySelector("#modal-close").addEventListener("click", () => dialog.close());
+    const precipitates = [
+      ["BaSO₄","Сульфат бария · белый","#f8fafc","Нерастворим в кислотах и щёлочах."],
+      ["AgCl","Хлорид серебра · белый","#e2e8f0","Творожистый осадок; темнеет на свету."],
+      ["Cu(OH)₂","Гидроксид меди(II) · голубой","#38bdf8","При нагревании разлагается до CuO."],
+      ["Fe(OH)₃","Гидроксид железа(III) · бурый","#9a3412","Ржаво-коричневый студенистый осадок."],
+      ["Fe(OH)₂","Гидроксид железа(II) · серо-зелёный","#4d7c0f","На воздухе постепенно буреет."],
+      ["AgBr","Бромид серебра · светло-жёлтый","#fef08a","Темнеет на свету; нерастворим в воде."],
+      ["PbI₂","Иодид свинца(II) · золотистый","#eab308","Характерная реакция «золотой дождь»."],
+      ["Al(OH)₃","Гидроксид алюминия · белый","#f8fafc","Амфотерный гидроксид."]
+    ];
+    const gases = [
+      ["NO₂","Бурый газ; резкий запах. Краснит влажный лакмус.","#c2410c"],
+      ["Cl₂","Жёлто-зелёный газ; обесцвечивает влажную окраску.","#a3e635"],
+      ["NH₃","Резкий запах; влажный красный лакмус синеет.","#94a3b8"],
+      ["SO₂","Резкий запах; обесцвечивает Br₂(водн.) и KMnO₄.","#94a3b8"],
+      ["H₂S","Запах тухлых яиц; чернит бумагу с солью свинца.","#94a3b8"],
+      ["CO₂","Мутит известковую воду; гасит горящую лучину.","#94a3b8"],
+      ["O₂","Поддерживает горение; тлеющая лучина вспыхивает.","#38bdf8"],
+      ["H₂","Горит с характерным хлопком при поджигании.","#94a3b8"],
+      ["NO","Бесцветный газ; на воздухе быстро буреет до NO₂.","#94a3b8"]
+    ];
+    function addTiles(selector, items, gas = false) {
+      const root = document.querySelector(selector);
+      items.forEach(item => {
+        const tile = document.createElement("article");
+        tile.className = "tile";
+        tile.innerHTML = `<span class="swatch" style="background:${item[gas ? 2 : 2]}"></span><div><strong>${item[0]}</strong><span>${gas ? item[1] : `${item[1]} ${item[3]}`}</span></div>`;
+        root.append(tile);
+      });
+    }
+    addTiles("#ppt-list", precipitates);
+    addTiles("#gas-list", gases, true);
+  </script>
+</body>
+</html>
